@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Before I Do - Certificate Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Defer jsPDF loading until needed -->
+    <script>
+        // Lazy load jsPDF only when download is clicked
+        window.loadJsPDF = function() {
+            if (!window.jspdf) {
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+                document.head.appendChild(script);
+            }
+        };
+    </script>
+    <style>
+        /* Loading screen for better perceived performance */
+        #app-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #006847 0%, #138808 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+            transition: opacity 0.5s ease;
+        }
+        #app-loader.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .loader-logo {
+            font-size: 48px;
+            color: white;
+            font-weight: 700;
+            margin-bottom: 30px;
+            font-family: 'Playfair Display', serif;
+        }
+        .loader-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loader-text {
+            color: white;
+            margin-top: 20px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="app-loader">
+        <div class="loader-logo">Before I Do</div>
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Loading...</div>
+    </div>
+    
+    <div class="container">
+        <!-- Left Section - Input Form -->
+        <div class="input-section">
+            <div class="inc-flag">
+                <div class="flag-stripe green"></div>
+                <div class="flag-stripe white"></div>
+                <div class="flag-stripe red"></div>
+            </div>
+            <h1>Before "I DO" Planner</h1>
+            
+            <!-- Tab Navigation -->
+            <div class="tabs">
+                <button type="button" class="tab-btn active" data-tab="inputs">Inputs</button>
+                <button type="button" class="tab-btn" data-tab="settings">Settings</button>
+            </div>
+            
+            <!-- Inputs Tab -->
+            <div class="tab-content active" id="inputs-tab">
+                <form id="certificateForm">
+                <div class="form-group">
+                    <label for="templateSelect">Template:</label>
+                    <select id="templateSelect">
+                        <option value="template1">Template 1</option>
+                        <option value="template2">Template 2</option>
+                        <option value="template3">Template 3</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="imageUpload">Take Photo:</label>
+                    <button type="button" id="uploadImageBtn" class="btn-secondary">Open Camera & Take Photo</button>
+                    <div id="imagePreview" style="display: none; margin-top: 10px;">
+                        <img id="previewImg" style="max-width: 100%; border-radius: 8px; border: 2px solid #e0e0e0;" />
+                        <button type="button" id="removeImageBtn" class="btn-secondary btn-small" style="margin-top: 8px;">Remove Image</button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="brideName">Bride's Name:</label>
+                    <input type="text" id="brideName" placeholder="Enter bride's name" />
+                </div>
+                
+                <div class="form-group">
+                    <label for="groomName">Groom's Name:</label>
+                    <input type="text" id="groomName" placeholder="Enter groom's name" />
+                </div>
+                
+                <div class="form-group">
+                    <label for="theme">Theme of the Marriage:</label>
+                    <select id="theme">
+                        <option value="">Select a theme</option>
+                        <option value="Minimalist and Muted">Minimalist and Muted</option>
+                        <option value="Coffee">Coffee</option>
+                        <option value="Rustic Autumn Colors">Rustic Autumn Colors</option>
+                        <option value="Classic Greenery">Classic Greenery</option>
+                        <option value="Fresh Colors and Fruits">Fresh Colors and Fruits</option>
+                        <option value="Modern Filipiniana">Modern Filipiniana</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="venue">Reception Venue:</label>
+                    <select id="venue">
+                        <option value="">Select venue type</option>
+                        <option value="Events Venues">Events Venues</option>
+                        <option value="Hotel Ballrooms">Hotel Ballrooms</option>
+                        <option value="Clubhouses">Clubhouses</option>
+                        <option value="Banquet Halls">Banquet Halls</option>
+                        <option value="Garden">Garden</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="guests">Number of Guests:</label>
+                    <select id="guests">
+                        <option value="">Select guest range</option>
+                        <option value="10-50">10-50</option>
+                        <option value="50-100">50-100</option>
+                        <option value="100-150">100-150</option>
+                        <option value="150-200">150-200</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="catering">Catering Service:</label>
+                    <select id="catering">
+                        <option value="">Select catering style</option>
+                        <option value="Plated Dinner">Plated Dinner</option>
+                        <option value="Buffet">Buffet</option>
+                        <option value="Food Stations">Food Stations</option>
+                        <option value="Cocktail Style">Cocktail Style</option>
+                        <option value="Food Trucks">Food Trucks</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="colorPalette">Color Palette:</label>
+                    <select id="colorPalette">
+                        <option value="">Select color palette</option>
+                        <option value="White">White</option>
+                        <option value="Gold">Gold</option>
+                        <option value="Light Green">Light Green</option>
+                        <option value="Ivory/Champagne">Ivory/Champagne</option>
+                        <option value="Light Pink">Light Pink</option>
+                        <option value="Dark Green">Dark Green</option>
+                        <option value="Light Blue">Light Blue</option>
+                        <option value="Dark Blue">Dark Blue</option>
+                    </select>
+                </div>
+                
+                <div class="button-group">
+                    <button type="button" id="resetBtn" class="btn-secondary">Reset</button>
+                    <button type="button" id="downloadBtn" class="btn-primary">Download</button>
+                </div>
+                </form>
+            </div>
+            
+            <!-- Settings Tab -->
+            <div class="tab-content" id="settings-tab">
+                <!-- Image Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="image-controls">
+                        Image Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="image-controls">
+                    <div class="form-group">
+                        <label for="imageXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="imageXPos" min="0" max="100" value="25.35" step="0.01" />
+                            <input type="number" id="imageXInput" min="0" max="100" value="25.35" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="imageYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="imageYPos" min="0" max="100" value="84.09" step="0.01" />
+                            <input type="number" id="imageYInput" min="0" max="100" value="84.09" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="imageSize">Image Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="imageSize" min="5" max="100" value="58.6" step="0.1" />
+                            <input type="number" id="imageSizeInput" min="5" max="100" value="58.6" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="imageWidth">Image Width:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="imageWidth" min="5" max="100" value="26.4" step="0.1" />
+                            <input type="number" id="imageWidthInput" min="5" max="100" value="26.4" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+    
+                    <div class="form-group">
+                        <label for="imageHeight">Image Height:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="imageHeight" min="5" max="100" value="19.7" step="0.1" />
+                            <input type="number" id="imageHeightInput" min="5" max="100" value="19.7" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="imageCornerTR">Top Right Corner Radius:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="imageCornerTR" min="0" max="100" value="0" step="1" />
+                            <input type="number" id="imageCornerTRInput" min="0" max="100" value="0" step="1" class="percentage-input" />
+                            <span class="percentage-symbol">px</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="imageCornerBL">Bottom Left Corner Radius:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="imageCornerBL" min="0" max="100" value="0" step="1" />
+                            <input type="number" id="imageCornerBLInput" min="0" max="100" value="0" step="1" class="percentage-input" />
+                            <span class="percentage-symbol">px</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetImageBtn" class="btn-secondary btn-small">Reset Image Position</button>
+                    </div>
+                </div>
+
+                <!-- Name Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="name-controls">
+                        Name Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="name-controls">
+                    
+                    <div class="form-group">
+                        <label for="nameXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="nameXPos" min="0" max="100" value="50" step="1" />
+                            <input type="number" id="nameXInput" min="0" max="100" value="50" step="1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="nameYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="nameYPos" min="0" max="100" value="16.6" step="1" />
+                            <input type="number" id="nameYInput" min="0" max="100" value="16.6" step="1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="nameSizeAdjust">Font Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="nameSizeAdjust" min="0.5" max="10" value="2.4" step="0.1" />
+                            <input type="number" id="nameSizeInput" min="0.5" max="10" value="2.4" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetNameBtn" class="btn-secondary btn-small">Reset Name Position</button>
+                    </div>
+                </div>
+
+                <!-- Theme Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="theme-controls">
+                        Theme Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="theme-controls">
+                    
+                    <div class="form-group">
+                        <label for="themeXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="themeXPos" min="0" max="100" value="74.14" step="0.01" />
+                            <input type="number" id="themeXInput" min="0" max="100" value="74.14" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="themeYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="themeYPos" min="0" max="100" value="30.92" step="0.01" />
+                            <input type="number" id="themeYInput" min="0" max="100" value="30.92" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="themeImgSize">Image Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="themeImgSize" min="5" max="50" value="28.4" step="0.1" />
+                            <input type="number" id="themeImgSizeInput" min="5" max="50" value="28.4" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="themeImgWidth">Image Width:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="themeImgWidth" min="5" max="50" value="39.6" step="0.1" />
+                            <input type="number" id="themeImgWidthInput" min="5" max="50" value="39.6" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetThemeImgBtn" class="btn-secondary btn-small">Reset Theme Image Position</button>
+                    </div>
+                </div>
+
+                <!-- Theme Text Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="theme-text-controls">
+                        Theme Text Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="theme-text-controls">
+                    
+                    <div class="form-group">
+                        <label for="themeTextXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="themeTextXPos" min="0" max="100" value="81.99" step="0.01" />
+                            <input type="number" id="themeTextXInput" min="0" max="100" value="81.99" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="themeTextYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="themeTextYPos" min="0" max="100" value="23.08" step="0.01" />
+                            <input type="number" id="themeTextYInput" min="0" max="100" value="23.08" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="themeTextSizeAdjust">Font Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="themeTextSizeAdjust" min="0.5" max="10" value="1.82" step="0.01" />
+                            <input type="number" id="themeTextSizeInput" min="0.5" max="10" value="1.82" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetThemeTextBtn" class="btn-secondary btn-small">Reset Theme Text Position</button>
+                    </div>
+                </div>
+
+                <!-- Venue Image Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="venue-img-controls">
+                        Venue Image Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="venue-img-controls">
+                    
+                    <div class="form-group">
+                        <label for="venueImgXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="venueImgXPos" min="0" max="100" value="74.14" step="0.01" />
+                            <input type="number" id="venueImgXInput" min="0" max="100" value="74.14" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="venueImgYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="venueImgYPos" min="0" max="100" value="45.69" step="0.01" />
+                            <input type="number" id="venueImgYInput" min="0" max="100" value="45.69" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="venueImgSize">Image Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="venueImgSize" min="5" max="50" value="24.6" step="0.1" />
+                            <input type="number" id="venueImgSizeInput" min="5" max="50" value="24.6" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="venueImgWidth">Image Width:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="venueImgWidth" min="5" max="50" value="39.6" step="0.1" />
+                            <input type="number" id="venueImgWidthInput" min="5" max="50" value="39.6" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetVenueImgBtn" class="btn-secondary btn-small">Reset Venue Image Position</button>
+                    </div>
+                </div>
+
+                <!-- Venue Text Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="venue-controls">
+                        Venue Text Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="venue-controls">
+                    
+                    <div class="form-group">
+                        <label for="venueXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="venueXPos" min="0" max="100" value="84.05" step="0.01" />
+                            <input type="number" id="venueXInput" min="0" max="100" value="84.05" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="venueYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="venueYPos" min="0" max="100" value="39.15" step="0.01" />
+                            <input type="number" id="venueYInput" min="0" max="100" value="39.15" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="venueSizeAdjust">Font Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="venueSizeAdjust" min="0.5" max="10" value="1.7" step="0.1" />
+                            <input type="number" id="venueSizeInput" min="0.5" max="10" value="1.7" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetVenueBtn" class="btn-secondary btn-small">Reset Venue Position</button>
+                    </div>
+                </div>
+
+                <!-- Guests Image Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="guests-img-controls">
+                        Guests Image Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="guests-img-controls">
+                    
+                    <div class="form-group">
+                        <label for="guestsImgXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="guestsImgXPos" min="0" max="100" value="74.14" step="0.01" />
+                            <input type="number" id="guestsImgXInput" min="0" max="100" value="74.14" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="guestsImgYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="guestsImgYPos" min="0" max="100" value="60.26" step="0.01" />
+                            <input type="number" id="guestsImgYInput" min="0" max="100" value="60.26" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="guestsImgSize">Image Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="guestsImgSize" min="5" max="50" value="20" step="0.1" />
+                            <input type="number" id="guestsImgSizeInput" min="5" max="50" value="20" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="guestsImgWidth">Image Width:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="guestsImgWidth" min="5" max="50" value="39.6" step="0.1" />
+                            <input type="number" id="guestsImgWidthInput" min="5" max="50" value="39.6" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetGuestsImgBtn" class="btn-secondary btn-small">Reset Guests Image Position</button>
+                    </div>
+                </div>
+
+                <!-- Guests Text Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="guests-controls">
+                        Guests Text Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="guests-controls">
+                    
+                    <div class="form-group">
+                        <label for="guestsXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="guestsXPos" min="0" max="100" value="78.05" step="0.01" />
+                            <input type="number" id="guestsXInput" min="0" max="100" value="78.05" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="guestsYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="guestsYPos" min="0" max="100" value="52.68" step="0.01" />
+                            <input type="number" id="guestsYInput" min="0" max="100" value="52.68" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="guestsSizeAdjust">Font Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="guestsSizeAdjust" min="0.5" max="10" value="2" step="0.1" />
+                            <input type="number" id="guestsSizeInput" min="0.5" max="10" value="2" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetGuestsBtn" class="btn-secondary btn-small">Reset Guests Position</button>
+                    </div>
+                </div>
+
+                <!-- Catering Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="catering-controls">
+                        Catering Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="catering-controls">
+                    
+                    <div class="form-group">
+                        <label for="cateringXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="cateringXPos" min="0" max="100" value="74.14" step="0.01" />
+                            <input type="number" id="cateringXInput" min="0" max="100" value="74.14" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cateringYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="cateringYPos" min="0" max="100" value="75.44" step="0.01" />
+                            <input type="number" id="cateringYInput" min="0" max="100" value="75.44" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cateringImgSize">Image Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="cateringImgSize" min="5" max="50" value="23.4" step="0.1" />
+                            <input type="number" id="cateringImgSizeInput" min="5" max="50" value="23.4" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cateringImgWidth">Image Width:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="cateringImgWidth" min="5" max="50" value="39.6" step="0.1" />
+                            <input type="number" id="cateringImgWidthInput" min="5" max="50" value="39.6" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetCateringImgBtn" class="btn-secondary btn-small">Reset Catering Image Position</button>
+                    </div>
+                </div>
+
+                <!-- Catering Text Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="catering-text-controls">
+                        Catering Text Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="catering-text-controls">
+                    
+                    <div class="form-group">
+                        <label for="cateringTextXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="cateringTextXPos" min="0" max="100" value="82.07" step="0.01" />
+                            <input type="number" id="cateringTextXInput" min="0" max="100" value="82.07" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cateringTextYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="cateringTextYPos" min="0" max="100" value="68.81" step="0.01" />
+                            <input type="number" id="cateringTextYInput" min="0" max="100" value="68.81" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cateringTextSizeAdjust">Font Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="cateringTextSizeAdjust" min="0.5" max="10" value="2" step="0.1" />
+                            <input type="number" id="cateringTextSizeInput" min="0.5" max="10" value="2" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetCateringTextBtn" class="btn-secondary btn-small">Reset Catering Text Position</button>
+                    </div>
+                </div>
+
+                <!-- Color Palette Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="color-controls">
+                        Color Palette Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="color-controls">
+                    
+                    <div class="form-group">
+                        <label for="colorXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="colorXPos" min="0" max="100" value="74.14" step="0.01" />
+                            <input type="number" id="colorXInput" min="0" max="100" value="74.14" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="colorYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="colorYPos" min="0" max="100" value="89.2" step="0.01" />
+                            <input type="number" id="colorYInput" min="0" max="100" value="89.2" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="colorImgSize">Image Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="colorImgSize" min="5" max="50" value="24.3" step="0.1" />
+                            <input type="number" id="colorImgSizeInput" min="5" max="50" value="24.3" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="colorImgWidth">Image Width:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="colorImgWidth" min="5" max="50" value="39.6" step="0.1" />
+                            <input type="number" id="colorImgWidthInput" min="5" max="50" value="39.6" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetColorImgBtn" class="btn-secondary btn-small">Reset Color Image Position</button>
+                    </div>
+                </div>
+
+                <!-- Color Palette Text Position Adjustment -->
+                <div class="settings-section">
+                    <h3 class="settings-title collapsible" data-target="color-text-controls">
+                        Color Palette Text Position Adjustment
+                        <span class="toggle-icon">+</span>
+                    </h3>
+                    
+                    <div class="collapsible-content collapsed" id="color-text-controls">
+                    
+                    <div class="form-group">
+                        <label for="colorTextXPos">Horizontal Position (X):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="colorTextXPos" min="0" max="100" value="78.54" step="0.01" />
+                            <input type="number" id="colorTextXInput" min="0" max="100" value="78.54" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="colorTextYPos">Vertical Position (Y):</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="colorTextYPos" min="0" max="100" value="82.23" step="0.01" />
+                            <input type="number" id="colorTextYInput" min="0" max="100" value="82.23" step="0.01" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="colorTextSizeAdjust">Font Size:</label>
+                        <div class="slider-input-group">
+                            <input type="range" id="colorTextSizeAdjust" min="0.5" max="10" value="1.8" step="0.1" />
+                            <input type="number" id="colorTextSizeInput" min="0.5" max="10" value="1.8" step="0.1" class="percentage-input" />
+                            <span class="percentage-symbol">%</span>
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="resetColorTextBtn" class="btn-secondary btn-small">Reset Color Text Position</button>
+                    </div>
+                </div>
+
+                <button type="button" id="resetPositionBtn" class="btn-primary">Reset All to Default</button>
+            </div>
+        </div>
+
+        <!-- Right Section - Template Display -->
+        <div class="template-section">
+            <div class="zoom-controls">
+                <button type="button" id="zoomOut" class="zoom-btn">−</button>
+                <div class="zoom-level" id="zoomLevel">100%</div>
+                <button type="button" id="zoomIn" class="zoom-btn">+</button>
+                <button type="button" id="resetZoom" class="zoom-btn">⟲</button>
+            </div>
+            <div class="canvas-container" id="canvasContainer">
+                <div class="canvas-wrapper" id="canvasWrapper">
+                    <canvas id="certificateCanvas"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Camera Modal -->
+    <div id="cameraModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 10000; align-items: center; justify-content: center;">
+        <div style="background: white; padding: 30px; border-radius: 15px; max-width: 600px; width: 90%; text-align: center;">
+            <h2 style="margin-bottom: 20px; color: #333; font-family: 'Brush Script MT', cursive; font-size: 48px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-style: italic; letter-spacing: 2px;">say "I DO"</h2>
+            <video id="cameraVideo" autoplay playsinline style="width: 100%; max-width: 500px; border-radius: 10px; background: #000;"></video>
+            <canvas id="cameraCanvas" style="display: none;"></canvas>
+            <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center;">
+                <button type="button" id="captureBtn" class="btn-primary" style="width: auto; padding: 12px 30px;">Capture Photo</button>
+                <button type="button" id="closeCameraBtn" class="btn-secondary" style="width: auto; padding: 12px 30px;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Hide loader when everything is ready
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const loader = document.getElementById('app-loader');
+                if (loader) {
+                    loader.classList.add('hidden');
+                    setTimeout(() => loader.remove(), 500);
+                }
+            }, 300); // Small delay for smoother experience
+        });
+    </script>
+</body>
+</html>
